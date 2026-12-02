@@ -1,0 +1,31 @@
+# Providers the gateway can call. API keys are read from environment variables, never stored here.
+providers:
+  - { name: anthropic, type: anthropic, api_key_env: ANTHROPIC_API_KEY, timeout: 60 }
+  - { name: groq, type: openai_compatible, base_url: https://api.groq.com/openai/v1, api_key_env: GROQ_API_KEY, timeout: 30 }
+  - { name: ollama, type: openai_compatible, base_url: http://localhost:11434/v1, timeout: 120 }
+  - { name: fake, type: fake }
+
+# model "auto" picks a tier; each tier is an ordered fallback chain of provider/model.
+routes:
+  cheap:  [groq/llama-3.1-8b-instant, ollama/llama3.1, fake/echo]
+  strong: [anthropic/claude-sonnet-5-5, groq/llama-3.3-70b-versatile, fake/echo]
+  local:  [ollama/llama3.1]
+
+router:
+  max_chars_cheap: 1200
+  hard_keywords: [analyze, analyse, explain why, step by step, code, sql, legal, contract]
+
+# USD per 1M tokens. Example values: update them from each provider's pricing page.
+prices:
+  anthropic/claude-sonnet-5-5:    { in: 3.00, out: 15.00 }
+  groq/llama-3.3-70b-versatile:   { in: 0.59, out: 0.79 }
+  groq/llama-3.1-8b-instant:      { in: 0.05, out: 0.08 }
+  ollama/llama3.1:                { in: 0, out: 0 }
+
+budgets:            # USD per API key per day
+  default: 5
+  team-a: 50
+
+cache: { size: 5000, ttl_seconds: 3600 }
+retries: 2
+backoff_seconds: 0.5
